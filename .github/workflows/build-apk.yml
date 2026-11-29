@@ -26,24 +26,30 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: false
 
-      - name: Install Android cmdline-tools (via setup-android)
-        uses: android-actions/setup-android@v3
-
-      - name: Set ANDROID_HOME
+      - name: Install Android cmdline-tools (manual)
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          set -x
+          # Use the official URL that actually resolves
+          curl -fsSLO cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          ls -lh cmdline-tools.zip
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          jar -xf cmdline-tools.zip
+          mv cmdline-tools latest
+          mv "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/cmdline-tools-tmp"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools-tmp/latest" "$ANDROID_HOME/cmdline-tools/latest"
+          # Make sdkmanager available on PATH for subsequent steps
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
 
       - name: Accept SDK licenses
-        run: yes | sdkmanager --licenses || true
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Install SDK platform 35 + build-tools
         run: |
           set -x
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-          sdkmanager --list_installed
-          ls "$ANDROID_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed
 
       - name: Build debug APK
         run: |
