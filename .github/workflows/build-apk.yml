@@ -28,37 +28,34 @@ jobs:
 
       - name: Install Android cmdline-tools (manual)
         run: |
-          set -x
-          # Use the official URL that actually resolves
+          set -eu
           curl -fsSLO cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-          ls -lh cmdline-tools.zip
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
           jar -xf cmdline-tools.zip
-          mv cmdline-tools latest
-          mv "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/cmdline-tools-tmp"
           mkdir -p "$ANDROID_HOME/cmdline-tools"
-          mv "$ANDROID_HOME/cmdline-tools-tmp/latest" "$ANDROID_HOME/cmdline-tools/latest"
-          # Make sdkmanager available on PATH for subsequent steps
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          mv cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version
+          echo "CMDLINE_OK"
 
       - name: Accept SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
 
       - name: Install SDK platform 35 + build-tools
         run: |
-          set -x
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed
+          set -eu
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | grep -E "platforms;android-35|build-tools;35.0.0|platform-tools"
+          echo "SDK_OK"
 
       - name: Build debug APK
         run: |
-          set -x
-          java -version
-          gradle --version
-          gradle assembleDebug --no-daemon --stacktrace
+          set -eu
+          java -version 2>&1 | tail -1
+          gradle --version | grep -E "Gradle|JVM"
+          gradle assembleDebug --no-daemon 2>&1 | tail -50
 
       - name: Upload APK artifact
+        if: ${{ always() && steps.build-outcome.outcome != 'failure' }}
         uses: actions/upload-artifact@v4
         with:
           name: signaldroid-debug-apk
