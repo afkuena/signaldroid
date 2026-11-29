@@ -26,30 +26,29 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: false
 
-      - name: Install Android cmdline-tools
+      - name: Install Android cmdline-tools (via setup-android)
+        uses: android-actions/setup-android@v3
+
+      - name: Set ANDROID_HOME
         run: |
-          echo "::group::Installing Android cmdline-tools"
-          mkdir -p $ANDROID_HOME/cmdline-tools
-          cd $ANDROID_HOME/cmdline-tools
-          # Use the exact cmdline-tools version that supports API 35
-          curl -sSLO "cmdline-tools-linux-11076708_latest.zip" \
-            "https://dl.google.com/android/repository/cmdline-tools-linux-11076708.zip"
-          unzip -q cmdline-tools-linux-11076708_latest.zip
-          mv cmdline-tools linux
-          echo "::endgroup::"
-          echo "$ANDROID_HOME/cmdline-tools/linux/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
       - name: Accept SDK licenses
         run: yes | sdkmanager --licenses || true
 
       - name: Install SDK platform 35 + build-tools
         run: |
+          set -x
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
           sdkmanager --list_installed
+          ls "$ANDROID_HOME"
 
       - name: Build debug APK
         run: |
           set -x
+          java -version
           gradle --version
           gradle assembleDebug --no-daemon --stacktrace
 
