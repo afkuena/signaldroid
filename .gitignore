@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Local machine config (contains absolute paths — do NOT commit)
+local.properties
+
+# IDE
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keystores (generated in CI)
+debug.keystore
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db

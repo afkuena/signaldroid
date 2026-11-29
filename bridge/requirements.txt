@@ -1,0 +1,2 @@
+# SignalDroid MT5 bridge uses only the Python standard library.
+# Python 3.9+ is required (uses built-in generics in type hints).
